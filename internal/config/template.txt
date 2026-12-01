@@ -1,0 +1,265 @@
+# dit-offloader settings
+#
+# Lines starting with # are notes; dit-offloader ignores them. Each setting below shows
+# the values it accepts and its default (what dit-offloader uses if the line is missing).
+# Put text values in quotes. Lists go in round brackets, one quoted item each, separated by
+# spaces, not commas: ("Drive 1" "Drive 2").
+# Check what is in use with: dit-offloader config
+
+
+# ===== Project and destinations =====
+
+# PROJECT: the project name used when you run "dit-offloader start" without one.
+#   Any name without a slash. A name typed after "start" wins over this one.
+#   Default: none, so "start" needs a name.
+#   Example: PROJECT="Gemes2"
+#PROJECT="MyProject"
+
+# DESTINATIONS: where every offload goes.
+#   A list of drive names as Finder shows them, or full folder paths, or a mix.
+#   Add more for one run with: dit-offloader start --to "Other Drive"
+#   Default: none.
+#   Examples: DESTINATIONS=("BackupA")
+#             DESTINATIONS=("BackupA" "BackupB" "/Volumes/RAID/Dailies")
+DESTINATIONS=("MyBackupDrive")
+
+# MIN_DESTINATIONS: refuse to start with fewer destinations than this, counting --to ones.
+#   A whole number, 1 or more. Default: 2.
+MIN_DESTINATIONS=2
+
+
+# ===== Folder layout =====
+
+# VIDEO_PATH and AUDIO_PATH: the folders created inside each destination.
+#   Placeholders:  {project} = project name   {date} = shoot day (see DATE_FORMAT)
+#                  {cam} = camera id (video only), e.g. A
+#   Use / between folder levels.
+#   Defaults: VIDEO_PATH='{project}/Footage/{date}/CAM{cam}'
+#             AUDIO_PATH='{project}/Audio/{date}'
+#   Example:  VIDEO_PATH='{project}-Media/11-Footage/{date}/CAM{cam}'
+VIDEO_PATH='{project}/Footage/{date}/CAM{cam}'
+AUDIO_PATH='{project}/Audio/{date}'
+
+# DATE_FORMAT: how {date} is written, using date codes.
+#   %Y = 2026   %y = 26   %m = 11   %d = 19   %b = Nov
+#   Examples: '%Y-%m-%d' gives 2026-11-19 (default)
+#             '%y%m%d'   gives 261119
+#             '%Y%m%d'   gives 20261119
+DATE_FORMAT='%Y-%m-%d'
+
+# SHOOT_DAY: which day {date} is, and which day's audio takes are taken.
+#   today  = this Mac's date when you run "start" (default)
+#   cutoff = like today, but an offload started before DAY_STARTS_AT counts as the
+#            previous day's shoot. Uses only this Mac's clock.
+#   clips  = each card's own date: the clips' dates (camera cards) or the take names
+#            (audio cards). Relies on the camera's and recorder's clocks.
+#   ask    = shows this Mac's date and each card's dates, and asks. Needs a terminal
+#            window; without one it uses today and says so.
+#   "start --day YYYY-MM-DD" always wins over this setting.
+SHOOT_DAY="today"
+
+# DAY_STARTS_AT: with SHOOT_DAY="cutoff", the time a new shoot day begins, as HH:MM.
+#   Default: "05:00", so an offload started at 1 a.m. belongs to the day before.
+DAY_STARTS_AT="05:00"
+
+# DAY_CHECK: compare the shoot day with the dates on each card (from the camera's or
+#   recorder's clock, which may be wrong; a mismatch can also mean a late offload).
+#   warn = say so and go ahead (default)
+#   stop = say so and do not start that card; start it again with --day
+#   off  = do not compare
+DAY_CHECK="warn"
+
+
+# ===== Camera cards =====
+
+# VIDEO_MODE: what is copied from a camera card.
+#   full  = the whole card, keeping its folder structure. Safest; some software needs the
+#           card's other files to read the clips. (default)
+#   clips = only the video clips, all in one folder, without the card's folder structure.
+VIDEO_MODE="full"
+
+# VIDEO_EXTENSIONS: which files count as video clips, separated by spaces, without dots.
+#   Used to find the camera id, and to choose the files when VIDEO_MODE="clips".
+#   Upper and lower case are treated the same.
+#   Default: "mxf mp4 mov braw r3d crm mts"
+VIDEO_EXTENSIONS="mxf mp4 mov braw r3d crm mts"
+
+# CLIP_FOLDERS: folders on the card where the clips are, relative to the card's top level.
+#   A list. Empty () searches the whole card. Default: ()
+#   Examples: Sony XDCAM: ("XDROOT/Clip")       Sony XAVC: ("PRIVATE/M4ROOT/CLIP")
+#             Canon:      ("CONTENTS/CLIPS001")  Panasonic: ("CONTENTS/VIDEO")
+CLIP_FOLDERS=()
+
+# CAMERA_MARKERS: a drive counts as a camera card when one of these exists on it.
+#   A list of folders or files, relative to the card's top level.
+#   Default: ("XDROOT/Clip" "PRIVATE/M4ROOT/CLIP" "CONTENTS/CLIPS001" "CONTENTS/VIDEO" "PRIVATE/AVCHD" "DCIM")
+#   A card that is not recognised can still be offloaded with: start --card "<name>"
+CAMERA_MARKERS=("XDROOT/Clip" "PRIVATE/M4ROOT/CLIP" "CONTENTS/CLIPS001" "CONTENTS/VIDEO" "PRIVATE/AVCHD" "DCIM")
+
+# CAM_SOURCE: where the camera id ({cam}, and the job name such as CAMA) comes from.
+#   filename = the first character of the clip names: A001C001.MXF is camera A. (default)
+#              All clips on a card must start with the same character.
+#   volume   = the card's drive name. Name your cards A, B, C... before offloading.
+#   For one card you can also give it yourself: start --card "<name>" --cam B
+CAM_SOURCE="filename"
+
+# RENAME_CARD: rename the card's drive to its camera id before copying.
+#   yes = rename (the only change ever made to a card)
+#   no  = leave the name alone (default)
+RENAME_CARD="no"
+
+
+# ===== Audio cards =====
+
+# AUDIO_ENABLED: look for audio cards.
+#   yes = a drive with take folders (see AUDIO_TAKE_SUFFIX) is offloaded as audio (default)
+#   no  = audio cards are not recognised
+AUDIO_ENABLED="yes"
+
+# AUDIO_TAKE_SUFFIX: the ending of the recorder's take folders, which are named
+#   YYMMDD_NNN plus this ending, e.g. 261119_001.TAKE.
+#   Default: ".TAKE"
+AUDIO_TAKE_SUFFIX=".TAKE"
+
+# AUDIO_TAKES: which takes on an audio card are offloaded. Takes inside folders are never
+#   taken, only those at the top level of the card.
+#   day = takes whose names carry the shoot day's date (default). With "start --overnight",
+#         the next day's too. Relies on the recorder's clock.
+#   all = every take at the top level of the card, whatever its date
+#   ask = shows the dates on the card and asks which. Needs a terminal window; without
+#         one it takes the shoot day's.
+AUDIO_TAKES="day"
+
+# AUDIO_RENAME: rename the audio files on the copies. The card itself is never changed.
+#   yes = rename using AUDIO_NAME, AUDIO_TAKE_LABEL, AUDIO_ROOMTONE and AUDIO_TRACKS
+#   no  = keep the recorder's names (default)
+AUDIO_RENAME="no"
+
+# AUDIO_NAME: the new file name, without the extension, when AUDIO_RENAME="yes".
+#   Placeholders: {date} = shoot day   {project} = project name
+#                 {take} = take label (see AUDIO_TAKE_LABEL)   {track} = track name
+#   Default: '{date}-{project}-{take}-{track}'
+#   Example: 261119_001_Tr1.WAV becomes 261119-Gemes2-Tk01-Tr1-OH.WAV
+AUDIO_NAME='{date}-{project}-{take}-{track}'
+
+# AUDIO_TAKE_LABEL: how {take} is written from the take number.
+#   %02d is the number with at least 2 digits, %03d with 3, %d as it is.
+#   Examples: 'Tk%02d' gives Tk01 (default)   'Take%d' gives Take1   'T%03d' gives T001
+AUDIO_TAKE_LABEL='Tk%02d'
+
+# AUDIO_ROOMTONE: which take is labelled RoomTone instead of a take number.
+#   none     = none (default)
+#   ask      = lists the takes being offloaded with their lengths and asks; Enter for none.
+#              Needs a terminal window; without one, no take is labelled.
+#   last     = the last take being offloaded, when there are at least two
+#   first    = the first take being offloaded, when there are at least two
+#   shortest = the shortest take, when there are at least two
+#   a number = that take number, e.g. "3"
+#   Override for one run with: start --roomtone last (or none, ask, 3...)
+#   If a take is already on a destination under other names (say an earlier offload
+#   labelled it differently), the audio card is not offloaded, so no take is stored twice.
+#   last, first and shortest look only at the takes in this offload: if the audio card is
+#   offloaded more than once a day, use ask or a number.
+AUDIO_ROOMTONE="none"
+
+# AUDIO_TRACKS: friendlier track names, as <recorder's name>=<name you want>, separated by
+#   spaces. The recorder's name is the part of the file name after the take number.
+#   Tracks not listed keep their name, with _ changed to -.
+#   Default: "" (no changes)
+#   Example: AUDIO_TRACKS="Tr1=Tr1-Boom Tr2=Tr2-Lav TrL_R=TrLR-Mix"
+AUDIO_TRACKS=""
+
+
+# ===== Copying and checking =====
+
+# COPY_MODE: how copying and checksumming are scheduled. Every copy is checked either way.
+#   staged   = one stage after another: card to destination 1; then destination 1 to the
+#              others while the card is checksummed; then every copy is checksummed. (default)
+#   parallel = the card is read once and written to every destination at the same time,
+#              checksummed in that same read, and each copy is checksummed as soon as it
+#              lands while the next file copies. Usually faster with fast destinations
+#              (SSDs, RAIDs); can be slower when several destinations share one spinning
+#              disk. Creation dates of the copies are the copy time (modification dates are
+#              kept).
+#   Parallel copying needs dit-offloader-evict, installed with dit-offloader by Homebrew:
+#   it makes each check read the copy from the drive, not from memory.
+#   Override for one run with: start --parallel   or   start --staged
+COPY_MODE="staged"
+
+# SOURCE_RECHECK: with COPY_MODE="parallel", read the card a second time after copying and
+#   compare the two reads. Parallel copying reads the card only once, so a card or reader
+#   that returns wrong data without reporting an error would otherwise give every copy the
+#   same wrong data. Staged copying always reads the card twice.
+#   yes = read it again; takes as long as one more read of the card
+#   no  = do not (default)
+SOURCE_RECHECK="no"
+
+# KEEP_FILE_INFO: what the copies keep besides their content and modification date.
+#   yes = also the card file's creation date and any extra Finder information (tags,
+#         comments). Without it, a copy's creation date is the clip's modification date,
+#         usually the end of the recording rather than its start. (default)
+#   no  = content and modification date only
+KEEP_FILE_INFO="yes"
+
+# HASH_ALGO: the checksum used to compare the card with every copy.
+#   md5    = the most widely supported (default)
+#   sha1   = widely supported
+#   sha256 = slower; sometimes required for archives
+#   xxh64  = very fast; needs xxhsum (brew install xxhash)
+#   xxh128 = very fast, the usual choice for large cards; needs xxhsum
+HASH_ALGO="md5"
+
+# CHECKSUM_FILE: the record of checksums saved next to the copies on every destination.
+#   list   = a plain text list, dit-offloader_<job>_<time>.<algorithm> (default)
+#   mhl    = a classic Media Hash List, <folder>_<date>_<time>.mhl, as OffShoot and
+#            Silverstack write. Works with HASH_ALGO md5, sha1 or xxh64 only.
+#   ascmhl = an ASC MHL history: an "ascmhl" folder that gains a new entry with each
+#            offload into the same folder. Works with md5, sha1, xxh64 or xxh128.
+#   none   = no file (the checksums are still kept in the logs)
+CHECKSUM_FILE="list"
+
+# WATCH_ON_START: show the progress bars right after "start", as "status --watch" does.
+#   yes = start the offloads, then keep the progress bars on screen until they finish.
+#         Ctrl-C stops watching; the offloads keep running. To stop an offload:
+#         dit-offloader stop A   (or AUDIO, or --all)
+#   no  = start the offloads and return to the prompt (default)
+#   Needs a terminal window: over ssh, connect with ssh -t (or just "ssh host" and type the
+#   command). Override for one run with: start --watch   or   start --no-watch
+WATCH_ON_START="no"
+
+# AUTO_EJECT: eject a card once every copy has been verified.
+#   yes = eject (default). A card that is still mounted afterwards has not passed.
+#   no  = leave it mounted; eject later with: dit-offloader eject A
+AUTO_EJECT="yes"
+
+
+# ===== Watching, alerts and reports =====
+
+# TERMINAL_ALERTS: alerts in the Terminal window while the progress bars are showing
+#   (start with WATCH_ON_START, or status --watch) or while "dit-offloader wait" runs.
+#   Any of these, separated by spaces, or none:
+#   bell    = ring the Terminal bell once when a card passes, three times when one does
+#             not. Terminal can sound it, flash, mark the tab and bounce its Dock icon:
+#             Terminal > Settings > Profiles > Advanced > Bell. Over SSH it rings on the
+#             Mac you are typing on.
+#   title   = show the counts in the window and tab title, e.g.
+#             "dit-offloader: 2 running, 1 passed, 0 not passed"
+#   summary = end with one line saying how they ended, e.g. "ALL 4 PASSED" (default)
+#   Example: TERMINAL_ALERTS="bell title summary"
+TERMINAL_ALERTS="summary"
+
+# REPORT_FORMAT: an offload report per project and shoot day, listing each card, its
+#   result, files, sizes, times and checksums. Rebuilt as each card finishes and saved on
+#   the destinations (see REPORT_PATH). Also shown by: dit-offloader report
+#   html = a web page: opens in any browser and can be saved as PDF from there
+#   text = a plain text file
+#   "html text" = both
+#   none = no report (default)
+REPORT_FORMAT="none"
+
+# REPORT_PATH: the folder for the report inside each destination, with the same
+#   placeholders as VIDEO_PATH ({project}, {date}). The file is named
+#   <date>_<project>_offload-report.html (or .txt).
+#   Default: '{project}/Reports'
+#   Example: REPORT_PATH='{project}-Media/17-Reports'
+REPORT_PATH='{project}/Reports'
